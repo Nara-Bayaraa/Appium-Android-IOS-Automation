@@ -29,6 +29,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Register the UiAutomator2 driver with Appium, same version as package.json
+      - name: Install Appium driver
+        run: |
+          npx appium driver list --installed || true
+          npx appium driver install uiautomator2@4.2.9 || npx appium driver list --installed
+
       # The APK is not stored in the repo, so pull the public Sauce Labs build
       - name: Download Swag Labs APK
         run: |
