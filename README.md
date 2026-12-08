@@ -1,125 +1,124 @@
-# Appium Android + iOS Automation Framework
+# Appium Android + iOS Automation (Swag Labs Mobile)
 
-Mobile test automation framework using Appium 3.4.2 and WebdriverIO (JavaScript).
-Tests the Sauce Labs Swag Labs demo app on Android and iOS using Page Object Model architecture.
+[![Mobile Automation Tests](https://github.com/Nara-Bayaraa/Appium-Android-IOS-Automation/actions/workflows/mobile-ci.yml/badge.svg)](https://github.com/Nara-Bayaraa/Appium-Android-IOS-Automation/actions/workflows/mobile-ci.yml)
 
----
-
-## Tech Stack
-
-| Tool | Details |
-|------|---------|
-| Appium | 3.4.2 |
-| WebdriverIO | Latest |
-| Language | JavaScript |
-| Android | Pixel 2 Emulator, Android 11 |
-| iOS | Sauce Labs iOS Simulator |
-| Demo App | Sauce Labs Swag Labs |
-| CI/CD | GitHub Actions |
+Appium and WebdriverIO test suite for the Swag Labs B2C e-commerce mobile app, on Android and iOS.
+Every push and pull request runs the tests on a real Android emulator in GitHub Actions.
 
 ---
 
-## Project Structure
+## At a glance
 
-```
-appium-android-ios-automation/
-├── .github/
-│   └── workflows/
-│       └── mobile-ci.yml     # GitHub Actions CI/CD
+| | |
+|---|---|
+| App under test | Sauce Labs Swag Labs mobile app 2.7.1 |
+| Platforms | Android 11 (API 30, Pixel 2 emulator), iOS simulator |
+| Stack | Appium 3, WebdriverIO 9, Mocha, JavaScript, Node 22 |
+| Drivers | UiAutomator2 (Android), XCUITest (iOS) |
+| Pattern | Page Object Model |
+| Locators | Accessibility IDs (`~test-Username`) |
+| CI | GitHub Actions + Android emulator |
+| CI run time | About 3 minutes, including emulator boot |
+
+---
+
+## What's covered
+
+| Area | Test | Tag | Platforms |
+|------|------|-----|-----------|
+| Login | Valid user logs in and lands on Products | `@smoke` | Android (CI + local), iOS (local) |
+
+Coverage is growing. See the roadmap below.
+
+---
+
+## Engineering decisions
+
+**Tests run on a real Android emulator in CI, not only on my laptop.**
+The workflow enables KVM hardware acceleration and boots an API 30 emulator with `reactivecircus/android-emulator-runner`. A green badge means the app was installed and the login flow actually ran.
+
+**The app file is not stored in git.**
+APK and `.app` files are ignored. CI downloads the pinned Swag Labs 2.7.1 APK from the Sauce Labs release, so the repo stays small and every run tests the same build.
+
+**One shared config, small platform overrides.**
+`wdio.shared.conf.js` holds the runner, timeouts, reporter and Appium service. `wdio.android.conf.js` and `wdio.ios.conf.js` only set capabilities, so a change to timeouts or reporting happens in one place.
+
+**Accessibility ID locators.**
+The app exposes the same `test-` accessibility IDs on Android and iOS, so one page object works on both platforms. No XPath.
+
+**CI tuned for slow emulators.**
+UiAutomator2 server install and ADB timeouts are raised to 120 seconds, and the driver version is pinned to match `package.json`. This removed timeouts that only happen on CI runners.
+
+---
+
+## Project structure
+
+```text
+├── .github/workflows/mobile-ci.yml   # CI: emulator, APK download, test run
 ├── config/
-│   ├── wdio.android.conf.js  # Android config
-│   ├── wdio.ios.conf.js      # iOS config
-│   └── wdio.shared.conf.js   # Shared config
-├── src/
-│   ├── apps/                 # APK and iOS app files
-│   ├── pages/                # Page Object Models
-│   └── tests/                # Test specs
-├── test-data/                # Test data and fixtures
-├── package.json
-└── README.md
+│   ├── wdio.shared.conf.js           # Runner, timeouts, reporter, Appium service
+│   ├── wdio.android.conf.js          # Android capabilities
+│   └── wdio.ios.conf.js              # iOS capabilities
+└── src/
+    ├── apps/                         # Local app files (git-ignored)
+    ├── pages/                        # Page objects
+    └── tests/                        # Test specs
 ```
 
 ---
 
-## Features
-
-- Page Object Model (POM) architecture
-- Android emulator and real device support
-- iOS simulator support
-- Accessibility ID selectors
-- Reusable test data management
-- CI/CD with GitHub Actions
-
----
-
-## How to Run Locally
-
-Install dependencies:
+## Run locally
 
 ```bash
 npm install
 ```
 
-Run Android tests:
+Put the Swag Labs app from the [Sauce Labs 2.7.1 release](https://github.com/saucelabs/sample-app-mobile/releases/tag/2.7.1) in `src/apps/`:
+
+- Android: save the APK as `src/apps/SauceLabs.apk`
+- iOS: unzip the simulator build into `src/apps/`
+
+Start an Android emulator or iOS simulator, then run:
 
 ```bash
-npx wdio run config/wdio.android.conf.js
+npm run test:android    # full Android suite
+npm run test:smoke      # @smoke tests only, Android
+npm run test:ios        # full iOS suite
 ```
 
-Run iOS tests:
-
-```bash
-npx wdio run config/wdio.ios.conf.js
-```
-
-Run smoke tests only:
-
-```bash
-npx wdio run config/wdio.android.conf.js --mochaOpts.grep @smoke
-```
+For iOS, set `appium:udid` in `config/wdio.ios.conf.js` to your simulator's ID.
 
 ---
 
 ## CI/CD
 
-Automated with GitHub Actions on every push to master.
-Workflow installs dependencies and executes the test suite.
-
 | Trigger | What runs |
 |---------|-----------|
-| Push to master | Full test suite |
-| Pull request to master | Full test suite |
-| Manual (Run workflow) | Full test suite |
-
-Tests run on an Android 11 (API 30) emulator inside GitHub Actions.
-The workflow downloads the Swag Labs APK from the Sauce Labs release, so no app file is stored in the repo.
+| Push to master | Full Android suite |
+| Pull request to master | Full Android suite |
+| Manual (Run workflow) | Full Android suite |
 
 ---
 
-## Portfolio Roadmap
+## Roadmap
 
-Part of a two-project QA automation portfolio testing the same Sauce Labs Swag Labs application
-across mobile and web platforms.
+- Login negative cases: locked-out user, wrong password, empty fields
+- Add to cart, cart and checkout flows
+- Test data file for users and products
+- iOS run in CI on a macOS runner
 
-| Project | Tool | Status |
-|---------|------|--------|
-| Mobile automation (this repo) | Appium 3.4.2 + WebdriverIO | In progress |
-| Web automation | Playwright + JavaScript | Coming soon |
+---
+
+## Related project
+
+The same Swag Labs app, tested on the web: [Swag-Labs-E2E-Automation-Cypress](https://github.com/Nara-Bayaraa/Swag-Labs-E2E-Automation-Cypress)
 
 ---
 
 ## Author
 
-Nara Bayaraa | QA Automation Engineer | Chicago, IL
+Nara Bayaraa, QA Automation Engineer, Chicago, IL
 
 - GitHub: https://github.com/Nara-Bayaraa
 - LinkedIn: https://linkedin.com/in/Nara-Bayaraa
-- Email: narab.qa@gmail.com
-
-## License
-
-This project is for portfolio and educational purposes.
-
----
-
-**Happy Testing! 🚀**
+- Email: nara.byra@gmail.com
