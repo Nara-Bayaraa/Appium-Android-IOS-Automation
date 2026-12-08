@@ -5,9 +5,6 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-  schedule:
-    # 11:00 UTC = 5am Chicago (CST)
-    - cron: '0 11 * * *'
   workflow_dispatch:
 
 jobs:
@@ -49,7 +46,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # Daily cron runs smoke only, push and PR run the full suite
       - name: Run tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -59,4 +55,4 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: ${{ github.event_name == 'schedule' && 'npm run test:smoke' || 'npm run test:android' }}
+          script: npm run test:android

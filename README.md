@@ -49,7 +49,6 @@ appium-android-ios-automation/
 - Accessibility ID selectors
 - Reusable test data management
 - CI/CD with GitHub Actions
-- Daily automated smoke tests
 
 ---
 
@@ -86,16 +85,14 @@ npx wdio run config/wdio.android.conf.js --mochaOpts.grep @smoke
 Automated with GitHub Actions on every push to master.
 Workflow installs dependencies and executes the test suite.
 
-Smoke tests run automatically every day at 5am Chicago time.
-This simulates a real production health check workflow.
-
 | Trigger | What runs |
 |---------|-----------|
 | Push to master | Full test suite |
-| Daily 5am cron | Smoke tests only |
+| Pull request to master | Full test suite |
+| Manual (Run workflow) | Full test suite |
 
-Note: Mobile emulator tests require a local environment.
-GitHub Actions is configured for dependency validation and future cloud device integration.
+Tests run on an Android 11 (API 30) emulator inside GitHub Actions.
+The workflow downloads the Swag Labs APK from the Sauce Labs release, so no app file is stored in the repo.
 
 ---
 
