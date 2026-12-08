@@ -6,23 +6,51 @@ on:
   pull_request:
     branches: [master]
   schedule:
+    # 11:00 UTC = 5am Chicago (CST)
     - cron: '0 11 * * *'
+  workflow_dispatch:
 
 jobs:
-  test:
+  android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
+      # Appium 3 needs Node 20.19+ or 22.12+
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Run smoke tests
-        run: npx wdio run config/wdio.android.conf.js --mochaOpts.grep @smoke
+      # The APK is not stored in the repo, so pull the public Sauce Labs build
+      - name: Download Swag Labs APK
+        run: |
+          mkdir -p src/apps
+          curl -fsSL -o src/apps/SauceLabs.apk \
+            https://github.com/saucelabs/sample-app-mobile/releases/download/2.7.1/Android.SauceLabs.Mobile.Sample.app.2.7.1.apk
+
+      # Hardware acceleration so the Android emulator can boot on Linux runners
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Daily cron runs smoke only, push and PR run the full suite
+      - name: Run tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: ${{ github.event_name == 'schedule' && 'npm run test:smoke' || 'npm run test:android' }}
