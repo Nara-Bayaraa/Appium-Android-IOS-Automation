@@ -6,6 +6,8 @@ exports.config = {
     // WebdriverIO supports running e2e tests as well as unit and component tests.
     runner: 'local',
     port: 4723,
+    // Mobile tests need no virtual display, and the xvfb wrapper crashes the worker on Linux CI
+    autoXvfb: false,
     //
     // ==================
     // Specify Test Files
